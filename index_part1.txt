@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SwaMedia</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#ef4444">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <style>
+      body { background-color: #000000; }
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: #1f2937; }
+      ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 10px; }
+      ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+      .page { animation: pageFadeIn 0.3s ease-in-out; }
+      @keyframes pageFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      .modal-content { animation: modalFadeIn 0.3s ease-out; }
+      @keyframes modalFadeIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+      .plan-card { transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; }
+      .plan-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.3); }
+      .horizontal-scroll { scrollbar-width: none; }
+      .horizontal-scroll::-webkit-scrollbar { display: none; }
+      #ad-popup { transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out; }
+      #ad-popup.hidden { opacity: 0; transform: translateY(20px); }
+      #app-loader.loader-hidden { opacity: 0; pointer-events: none; }
+      #app-loader .loader-content { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      #app-loader .loader-icon { animation: bounceIn 1s ease-out; }
+      #app-loader .loader-text { margin-top: 1.5rem; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.1em; display: flex; }
+      #app-loader .loader-text span { opacity: 0; animation: fadeInUp 0.6s ease-out forwards; }
+      #app-loader .loader-text span:nth-child(1) { animation-delay: 0.5s; }
+      #app-loader .loader-text span:nth-child(2) { animation-delay: 0.6s; }
+      #app-loader .loader-text span:nth-child(3) { animation-delay: 0.7s; }
+      #app-loader .loader-text span:nth-child(4) { animation-delay: 0.8s; }
+      #app-loader .loader-text span:nth-child(5) { animation-delay: 0.9s; }
+      #app-loader .loader-text span:nth-child(6) { animation-delay: 1.0s; }
+      #app-loader .loader-text span:nth-child(7) { animation-delay: 1.1s; }
+      #app-loader .loader-text span:nth-child(8) { animation-delay: 1.2s; }
+      @keyframes bounceIn { 0% { transform: scale(0.5); opacity: 0; } 50% { transform: scale(1.1); } 70% { transform: scale(0.9); } 100% { transform: scale(1); opacity: 1; } }
+      @keyframes fadeInUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+      #page-loader { position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 250; overflow: hidden; background-color: rgba(239, 68, 68, 0.2); opacity: 0; pointer-events: none; transition: opacity 0.3s ease-in-out; }
+      #page-loader::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #ef4444; animation: indeterminate-loader 2s infinite linear; }
+      #page-loader.page-loader-visible { opacity: 1; }
+      @keyframes indeterminate-loader { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+      #app-container.page-transitioning { opacity: 0.6; transition: opacity 0.2s ease-in-out; pointer-events: none; }
+      .reader-theme-dark { background-color: #111827; color: #d1d5db; }
+      .reader-theme-light { background-color: #f8f8f8; color: #1f2937; }
+      .reader-theme-sepia { background-color: #fbf0d9; color: #5a4628; }
+      .reader-container { transition: background-color: 0.3s, color 0.3s; }
+      .reader-content { line-height: 1.8; }
+      .reader-header { background-color: rgba(0,0,0,0.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+      .reader-theme-light .reader-header { background-color: rgba(255,255,255,0.7); border-bottom-color: #e5e7eb; }
+      .reader-theme-sepia .reader-header { background-color: rgba(251, 240, 217, 0.7); border-bottom-color: #e4d8c2;}
+      .search-result-item { opacity: 0; animation: resultFadeIn 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+      @keyframes resultFadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      .vote-btn.voted-like { color: #22c55e; }
+      .vote-btn.voted-dislike { color: #ef4444; }
+      .vote-btn:disabled { cursor: not-allowed; }
+      .bando-plan { transition: all 0.2s ease-in-out; border-color: #4b5563; }
+      .bando-plan.selected { border-color: #ef4444; background-color: #ef44441a; transform: scale(1.05); }
+    </style>
+</head>
+<body class="bg-black text-slate-200">
+    <!-- PAYMENT WALL OVERLAY -->
+    <div id="payment-wall" class="fixed inset-0 bg-black z-[9999] flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-red-500 rounded-lg p-6 w-full max-w-md text-center shadow-2xl shadow-red-500/20">
+            <div class="mb-6">
+                <svg class="w-16 h-16 text-red-500 mx-auto mb-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 10.5C5.67 10.5 5 11.17 5 12s.67 1.5 1.5 1.5S8 12.83 8 12 7.33 10.5 6.5 10.5zm11 0C16.67 10.5 16 11.17 16 12s.67 1.5 1.5 1.5S19 12.83 19 12s-.67-1.5-1.5-1.5zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-4c-1.48 0-2.75-.81-3.45-2H6.88c.8 2.05 2.79 3.5 5.12 3.5s4.32-1.45 5.12-3.5h-1.67c-.7 1.19-1.97 2-3.45 2z"/></svg>
+                <h2 class="text-2xl font-bold text-white mb-2">Premium Access Required</h2>
+                <p class="text-slate-400 text-sm">Please complete your payment to access SwaMedia.</p>
+            </div>
+            
+            <div id="payment-form-container">
+                <input id="pay-phone" type="text" placeholder="Phone (e.g. 255712345678)" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-3 mb-3 text-white focus:ring-2 focus:ring-red-500 outline-none">
+                <input id="pay-amount" type="number" placeholder="Amount (TZS)" value="1000" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-3 mb-4 text-white focus:ring-2 focus:ring-red-500 outline-none">
+                <button id="pay-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition-colors flex justify-center items-center gap-2">
+                    <span>Pay Now</span>
+                </button>
+                <p id="pay-error" class="text-red-400 mt-3 text-sm hidden"></p>
+            </div>
+
+            <div id="payment-status-container" class="hidden py-4">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mx-auto mb-4"></div>
+                <h3 class="text-xl font-bold text-white mb-2">Awaiting Payment...</h3>
+                <p class="text-slate-400 text-sm">Please check your phone for the USSD prompt to enter your PIN.</p>
+                <div class="mt-6 p-3 bg-gray-800 rounded-lg border border-gray-700">
+                    <p id="pay-status-text" class="text-red-400 font-mono font-bold tracking-wider"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAYMENT LOGIC SCRIPT -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const paymentWall = document.getElementById('payment-wall');
+            const payPhone = document.getElementById('pay-phone');
+            const payAmount = document.getElementById('pay-amount');
+            const payBtn = document.getElementById('pay-btn');
+            const payError = document.getElementById('pay-error');
+            const formContainer = document.getElementById('payment-form-container');
+            const statusContainer = document.getElementById('payment-status-container');
+            const statusText = document.getElementById('pay-status-text');
+
+            let orderId = localStorage.getItem('mongike_order_id');
+            let paymentStatus = localStorage.getItem('mongike_payment_status');
+
+            if (paymentStatus === 'COMPLETED') {
+                paymentWall.style.display = 'none';
+            } else if (orderId && paymentStatus !== 'FAILED') {
+                showStatus();
+                pollStatus(orderId);
+            }
+
+            payBtn.addEventListener('click', async () => {
+                const phone = payPhone.value.trim();
+                const amount = payAmount.value.trim();
+
+                if (!phone || !amount) {
+                    payError.textContent = 'Phone and amount are required.';
+                    payError.classList.remove('hidden');
+                    return;
+                }
+
+                payBtn.disabled = true;
+                payBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Initiating...';
+                payError.classList.add('hidden');
+
+                try {
+                    const res = await fetch('/api/pay', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ phone, amount, name: 'SwaMedia User', email: 'user@swamedia.app' })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok) throw new Error(data.error || 'Payment failed');
+
+                    orderId = data.orderId;
+                    localStorage.setItem('mongike_order_id', orderId);
+                    localStorage.setItem('mongike_payment_status', 'PENDING');
+                    
+                    showStatus();
+                    pollStatus(orderId);
+                } catch (err) {
+                    payError.textContent = err.message;
+                    payError.classList.remove('hidden');
+                    payBtn.disabled = false;
+                    payBtn.innerHTML = '<span>Pay Now</span>';
+                }
+            });
+
+            function showStatus() {
+                formContainer.classList.add('hidden');
+                statusContainer.classList.remove('hidden');
+            }
+
+            function pollStatus(id) {
+                const interval = setInterval(async () => {
+                    try {
+                        const res = await fetch('/api/status/' + id);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        
+                        if (data.status) {
+                            statusText.textContent = 'STATUS: ' + data.status;
+                            localStorage.setItem('mongike_payment_status', data.status);
+
+                            if (data.status === 'COMPLETED') {
+                                clearInterval(interval);
+                                paymentWall.style.display = 'none';
+                            } else if (data.status === 'FAILED') {
+                                clearInterval(interval);
+                                localStorage.removeItem('mongike_order_id');
+                                localStorage.removeItem('mongike_payment_status');
+                                alert('Payment failed. Please try again.');
+                                window.location.reload();
+                            }
+                        }
+                    } catch (err) {
+                        console.warn('Polling error:', err);
+                    }
+                }, 3000);
+            }
+        });
+    </script>
+
+    <div id="page-loader"></div>
+    <div id="app-loader" class="fixed inset-0 bg-black z-[200] flex items-center justify-center transition-opacity duration-500 ease-in-out">
+        <div class="loader-content">
+            <div class="loader-icon">
+                <svg class="w-24 h-24 text-red-500" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 10.5C5.67 10.5 5 11.17 5 12s.67 1.5 1.5 1.5S8 12.83 8 12 7.33 10.5 6.5 10.5zm11 0C16.67 10.5 16 11.17 16 12s.67 1.5 1.5 1.5S19 12.83 19 12s-.67-1.5-1.5-1.5zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-4c-1.48 0-2.75-.81-3.45-2H6.88c.8 2.05 2.79 3.5 5.12 3.5s4.32-1.45 5.12-3.5h-1.67c-.7 1.19-1.97 2-3.45 2z"/></svg>
+            </div>
+            <div class="loader-text text-red-500">
+                <span>S</span><span>w</span><span>a</span><span>M</span><span>e</span><span>d</span><span>i</span><span>a</span>
+            </div>
+        </div>
+    </div>
+
+    <main id="app-container" class="pb-28"></main>
+    
+    <div id="premium-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="modal-content bg-gray-900 rounded-lg p-6 w-full max-w-lg relative border border-gray-700"></div>
+    </div>
+
+    <div id="notification-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="modal-content bg-gray-900 rounded-lg p-6 w-full max-w-lg relative border border-gray-700 max-h-[80vh] flex flex-col"></div>
+    </div>
+
+    <div id="preview-modal" class="fixed inset-0 bg-black/90 z-[150] hidden items-center justify-center p-4">
+        <div class="modal-content bg-black w-full h-full max-w-4xl max-h-[80vh] flex flex-col relative">
+            <button id="close-preview-modal-btn" class="absolute -top-10 right-0 w-8 h-8 bg-gray-800 hover:bg-red-600 transition-colors rounded-full text-white z-20">&times;</button>
+            <div id="preview-iframe-container" class="w-full flex-grow bg-black"></div>
+        </div>
+    </div>
+    
+    <div id="ad-popup" class="fixed bottom-4 right-4 w-80 bg-gray-800 border border-red-500/50 rounded-lg shadow-2xl z-[90] p-4 hidden"></div>
+
+    <div id="fcm-toast" class="fixed top-4 right-4 w-80 bg-gray-800 border border-red-500/50 rounded-lg shadow-2xl z-[999] p-4 hidden transition-transform duration-300 transform translate-x-full"></div>
+
+    <div id="age-gate-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+        <div id="age-gate-modal-content" class="modal-content bg-gray-900 rounded-lg p-6 w-full max-w-lg relative border border-yellow-500"></div>
+    </div>
+
+    <footer class="text-center text-xs text-slate-500 py-2 fixed bottom-16 left-0 right-0 bg-black z-40 border-t border-gray-900/80 backdrop-blur-lg">
+        &copy; 2026 SwaMedia. All Rights Reserved.
+    </footer>
+
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 h-16 bg-black/80 backdrop-blur-lg z-50 border-t border-gray-800">
+        <div class="flex justify-around items-center h-full max-w-lg mx-auto">
+            <button data-page="home" class="nav-item flex flex-col items-center justify-center w-full text-red-500"><i class="fas fa-home text-xl"></i><span class="text-xs mt-1">Home</span></button>
+            <button data-page="search" class="nav-item flex flex-col items-center justify-center w-full text-slate-400"><i class="fas fa-search text-xl"></i><span class="text-xs mt-1">Search</span></button>
+            <button data-page="series" class="nav-item flex flex-col items-center justify-center w-full text-slate-400"><i class="fas fa-tv text-xl"></i><span class="text-xs mt-1">Series</span></button>
+            <button data-page="profile" class="nav-item flex flex-col items-center justify-center w-full text-slate-400"><i class="fas fa-user text-xl"></i><span class="text-xs mt-1">Profile</span></button>
+        </div>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getDatabase, ref, get, set, update, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAAWjWH55_WogACWc3vNVWrlLrwPYPfgmo",
+            authDomain: "swamediaweb.firebaseapp.com",
+            databaseURL: "https://swamediaweb-default-rtdb.firebaseio.com",
+            projectId: "swamediaweb",
+            storageBucket: "swamediaweb.firebasestorage.app",
+            messagingSenderId: "70354150749",
+            appId: "1:70354150749:web:046e78eb57ce1fe427f4b4"
+        };
+        const VAPID_KEY = "BAAqqy2D1WVfTWahieAkQg_aHnVlZ2T8lxISwVaWqgzA351paRTvz16d0aEJbspNNiHrYkK6xNSsxyDJ9W4pXRg";
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+        const auth = getAuth(app);
+
+        const appContainer = document.getElementById('app-container');
+        const bottomNav = document.getElementById('bottom-nav');
+        let historyStack = ['home'];
+        let premiumSettings = { isActive: false };
+        let allContentCache = null;
+        let currentUser = null;
+        let notificationsCache = [];
+        let adSettings = null;
+        let adInterval = null;
+        let socialLinksCache = null;
+        let appShareLinkCache = 'https://www.swamedia.online';
+        let scrollSaveTimeout = null;
+        let deferredInstallPrompt = null;
+
+        const isPhoneNumber = (str) => {
+            if (typeof str !== 'string') return false;
+            return /^0[67]\d{8}$/.test(str.trim());
+        };
+
+        const normalizeAuthIdentifier = (identifier) => {
+            const trimmedIdentifier = identifier.trim();
+            if (isPhoneNumber(trimmedIdentifier)) {
+                return \`\${trimmedIdentifier}@swamedia.app\`;
+            }
+            return trimmedIdentifier;
+        };
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        const NOTIFICATIONS_LAST_READ_KEY = 'swamedia_last_read_ts';
+
+        const SwaMediaHeader = \`
+            <header class="flex justify-between items-center">
+                <div class="flex items-center space-x-2"><svg class="w-8 h-8 text-red-500" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 10.5C5.67 10.5 5 11.17 5 12s.67 1.5 1.5 1.5S8 12.83 8 12 7.33 10.5 6.5 10.5zm11 0C16.67 10.5 16 11.17 16 12s.67 1.5 1.5 1.5S19 12.83 19 12s-.67-1.5-1.5-1.5zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-4c-1.48 0-2.75-.81-3.45-2H6.88c.8 2.05 2.79 3.5 5.12 3.5s4.32-1.45 5.12-3.5h-1.67c-.7 1.19-1.97 2-3.45 2z"/></svg><span class="text-2xl font-bold text-red-500">SwaMedia</span></div>
+                <div id="notification-bell-container" class="relative">
+                    <button id="notification-bell-btn" class="text-slate-400 hover:text-red-500 text-2xl w-10 h-10 flex items-center justify-center">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <span id="notification-dot" class="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-black hidden"></span>
+                </div>
+            </header>
+        \`;
+
+        const pageLoader = document.getElementById('page-loader');
+        const showPageLoader = () => {
+            if (pageLoader) pageLoader.classList.add('page-loader-visible');
+            appContainer.classList.add('page-transitioning');
+        };
+
+        const hidePageLoader = () => {
+            if (pageLoader) pageLoader.classList.remove('page-loader-visible');
+            appContainer.classList.remove('page-transitioning');
+        };
+        
+        const showUpdatePopup = (settings) => {
+            const popup = document.createElement('div');
+            popup.id = 'update-app-popup';
+            popup.className = 'fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-8';
+            
+            let closeButtonHtml = '';
+            if (settings.showCloseButton) {
+                closeButtonHtml = \`<button id="update-popup-close-btn" class="mt-4 text-slate-400 hover:text-white transition-colors">Close</button>\`;
+            }
+
+            popup.innerHTML = \`
+                <div class="bg-gray-900 p-8 rounded-lg text-center max-w-md w-full border border-red-500/50 shadow-2xl modal-content">
+                    <h2 class="text-2xl font-bold text-red-500 mb-4">New Update Available!</h2>
+                    <p class="text-slate-300 mb-8">\${settings.message || 'Habari Tumeongeza Features Zaidi Ili kuongeza Performance ya App Yetu'}</p>
+                    <a href="\${settings.downloadUrl || '#'}" target="_blank" class="block w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition-colors">Download Now</a>
+                    \${closeButtonHtml}
+                </div>
+            \`;
+            
+            document.body.appendChild(popup);
+            
+            if (settings.showCloseButton) {
+                document.getElementById('update-popup-close-btn').addEventListener('click', () => {
+                    popup.remove();
+                });
+            }
+        };
+
+        const getGoogleDriveUrls = (url) => {
+            if (!url || typeof url !== 'string') return { previewUrl: null, downloadUrl: null };
+            const regex = /drive\\.google\\.com.*\\/file\\/d\\/([a-zA-Z0-9_-]+)/;
+            const match = url.match(regex);
+            if (match && match[1]) {
+                const fileId = match[1];
+                return {
+                    previewUrl: \`https://drive.google.com/file/d/\${fileId}/preview\`,
+                    downloadUrl: \`https://drive.google.com/uc?export=download&id=\${fileId}\`
+                };
+            }
+            return { previewUrl: url, downloadUrl: url };
+        };
+
+        const getEpisodeNumber = (ep) => {
+            if (!ep) return Infinity;
+            let num = ep.episodeNumber ?? ep.number;
+            if (num === null || num === undefined) return Infinity;
+            const numStr = String(num);
+            const match = numStr.match(/\\d+/);
+            if (match) {
+                const parsed = parseInt(match[0], 10);
+                return isNaN(parsed) ? Infinity : parsed;
+            }
+            return Infinity;
+        };
+
+        const transformSnapshotToArray = (snapshot) => {
+            const snapshotVal = snapshot.val();
+            if (!snapshotVal) return [];
+            return Object.keys(snapshotVal).map(key => {
+                const value = snapshotVal[key];
+                if (value && typeof value === 'object') {
+                    return { id: key, ...value };
+                }
+                return { id: key, value: value };
+            }).filter(item => item !== null);
+        };
+
+        const fetchData = async (type) => {
+            try {
+                const snapshot = await get(ref(database, type));
+                return snapshot;
+            } catch (error) {
+                console.error(\`Error fetching \${type}:\`, error);
+                return { val: () => null, exists: () => false };
+            }
+        };
+
+        const fetchAllContent = async () => {
+            if (allContentCache !== null) {
+                return allContentCache;
+            }
+            try {
+                const [moviesSnap, seriesSnap, adultContentSnap, connectionSnap, EducationSnap] = await Promise.all([
+                    fetchData('movies'), 
+                    fetchData('series'),
+                    fetchData('adultContent'),
+                    fetchData('connection'),
+                    fetchData('Education')
+                ]);
+                const movies = transformSnapshotToArray(moviesSnap);
+                const series = transformSnapshotToArray(seriesSnap);
+                const adultContent = transformSnapshotToArray(adultContentSnap);
+                const connectionContent = transformSnapshotToArray(connectionSnap);
+                const EducationContent = transformSnapshotToArray(EducationSnap);
+                
+                const moviesWithTypes = (movies || []).map(m => ({ ...m, type: m.type || 'movie' }));
+                const seriesWithTypes = (series || []).map(s => ({ ...s, type: s.type || 'series' }));
+                const adultContentWithTypes = (adultContent || []).map(m => ({ ...m, type: m.type || 'adult' }));
+                const connectionWithTypes = (connectionContent || []).map(m => ({ ...m, type: m.type || 'connection' }));
+                const EducationWithTypes = (EducationContent || []).map(m => ({ ...m, type: m.type || 'Education' }));
+
+                allContentCache = [...moviesWithTypes, ...seriesWithTypes, ...adultContentWithTypes, ...connectionWithTypes, ...EducationWithTypes];
+                allContentCache.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                return allContentCache;
+            } catch (error) {
+                console.error("Failed to fetch and cache content", error);
+                allContentCache = [];
+                return allContentCache;
+            }
+        };
+
+        const fetchAndCheckNotifications = async () => {
+            try {
+                const notificationsSnap = await fetchData('notifications');
+                if (notificationsSnap.exists()) {
+                    notificationsCache = transformSnapshotToArray(notificationsSnap).sort((a, b) => b.timestamp - a.timestamp);
+                    const lastReadTimestamp = localStorage.getItem(NOTIFICATIONS_LAST_READ_KEY) || 0;
+                    const latestTimestamp = notificationsCache.length > 0 ? notificationsCache[0].timestamp : 0;
+                    const notificationDot = document.getElementById('notification-dot');
+                    if (notificationDot && latestTimestamp > lastReadTimestamp) {
+                        notificationDot.classList.remove('hidden');
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to fetch notifications:", error);
+            }
+        };
+
+        const fetchAdSettings = async () => {
+            try {
+                const adSnap = await fetchData('settings/advertisement');
+                if (adSnap.exists()) {
+                    adSettings = adSnap.val();
+                    if (adSettings && adSettings.isEnabled) {
+                        startAdInterval();
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to fetch ad settings:", error);
+            }
+        };
+        
+        const fetchUpdateAdSettings = async () => {
+            try {
+                const updateAdSnap = await fetchData('settings/updateAd');
+                if (updateAdSnap.exists()) {
+                    const updateAdSettings = updateAdSnap.val();
+                    if (updateAdSettings && updateAdSettings.isEnabled) {
+                        showUpdatePopup(updateAdSettings);
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to fetch update ad settings:", error);
+            }
+        };
+
+        const fetchSocialLinks = async () => {
+             try {
+                const socialSnap = await fetchData('settings/socialLinks');
+                if (socialSnap.exists()) {
+                    socialLinksCache = socialSnap.val();
+                    if (socialLinksCache.appShareLink) {
+                        appShareLinkCache = socialLinksCache.appShareLink;
+                    }
+                }
+             } catch(error) {
+                console.error("Failed to fetch social links:", error);
+             }
+        };
+
+        const showFcmToast = (title, body) => {
+            const toast = document.getElementById('fcm-toast');
+            if (!toast) return;
+
+            toast.innerHTML = \`
+                <div class="flex items-start">
+                    <i class="fas fa-bell text-red-400 mt-1 mr-3"></i>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-slate-100">\${title}</h4>
+                        <p class="text-sm text-slate-300 mt-1">\${body}</p>
+                    </div>
+                    <button id="close-fcm-toast" class="ml-2 text-slate-500 hover:text-white">&times;</button>
+                </div>
+            \`;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full');
+            }, 10);
+            
+            const closeToast = () => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            };
+
+            toast.querySelector('#close-fcm-toast').addEventListener('click', closeToast);
+            setTimeout(closeToast, 6000);
+        };
+
+        const saveFcmToken = async (token) => {
+            if (!token) {
+                console.error('FCM Token is missing.');
+                return;
+            }
+            try {
+                await set(ref(database, \`fcmTokens/\${token}\`), {
+                    uid: currentUser ? currentUser.uid : 'anonymous',
+                    timestamp: Date.now()
+                });
+                console.log('FCM token saved to database.');
+            } catch (error) {
+                console.error('Error saving FCM token:', error);
+            }
+        };
+
+        const requestNotificationPermission = async () => {
+            console.log('Requesting notification permission...');
+            try {
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') {
+                    console.log('Notification permission granted.');
+                    const messaging = getMessaging(app);
+                    const currentToken = await getToken(messaging, { vapidKey: VAPID_KEY });
+                    if (currentToken) {
+                        console.log('FCM Token:', currentToken);
+                        await saveFcmToken(currentToken);
+                        alert('Notifications enabled successfully!');
+                    } else {
+                        console.log('No registration token available. Request permission to generate one.');
+                        alert('Could not get notification token. Please try again or check browser settings.');
+                    }
+                } else {
+                    console.log('Unable to get permission to notify.');
+                    alert('Notification permission was denied. You can enable it in your browser settings.');
+                }
+            } catch (error) {
+                console.error('An error occurred while getting token.', error);
+                alert('An error occurred while enabling notifications.');
+            }
+        };
+
+        const setupFirebaseMessaging = () => {
+            try {
+                if ('serviceWorker' in navigator) {
+                    const swUrl = \`\${location.origin}/firebase-messaging-sw.js\`;
+                    navigator.serviceWorker.register(swUrl)
+                        .then((registration) => {
+                            console.log('Service Worker registered with scope:', registration.scope);
+                            const messaging = getMessaging(app);
+                            onMessage(messaging, (payload) => {
+                                console.log('Message received in foreground. ', payload);
+                                const { title, body } = payload.notification;
+                                showFcmToast(title, body);
+                            });
+                        }).catch((err) => {
+                            console.error('Service Worker registration failed:', err);
+                        });
+                }
+            } catch(err) {
+                console.error("Firebase Messaging not supported in this browser or an error occurred.", err);
+            }
+        };
+
+        const initApp = async () => {
+            let initializationComplete = false;
+
+            const hideLoader = () => {
+                const loader = document.getElementById('app-loader');
+                if (loader && !loader.classList.contains('loader-hidden')) {
+                    loader.classList.add('loader-hidden');
+                    setTimeout(() => {
+                        loader.parentNode?.removeChild(loader);
+                    }, 500); 
+                }
+            };
+            
+            const safetyTimeout = setTimeout(async () => {
+                if (!initializationComplete) {
+                    console.warn("App initialization timed out after 5 seconds. Forcing UI render.");
+                    hideLoader();
+                    await navigateTo('home').catch(e => {
+                        console.error("Failed to render home page on timeout", e);
+                        appContainer.innerHTML = \`<div class="p-8 text-center text-red-400">App failed to load. Please refresh the page.</div>\`;
+                    });
+                }
+            }, 5000);
+
+            try {
+                let isAuthReady = false;
+                const authReadyPromise = new Promise(resolve => {
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            try {
+                                const userSnap = await get(ref(database, \`users/\${user.uid}\`));
+                                currentUser = userSnap.exists() ? { ...user, ...userSnap.val() } : user;
+                            } catch (error) {
+                                console.error("Error fetching user profile:", error);
+                                currentUser = user;
+                            }
+                        } else {
+                            currentUser = null;
+                        }
+                        if (isAuthReady && historyStack[historyStack.length - 1] === 'profile') {
+                            renderProfilePage();
+                        }
+                        if (!isAuthReady) {
+                            isAuthReady = true;
+                            resolve();
+                        }
+                    });
+                });
+
+                const premiumSettingsPromise = fetchData('settings/premium').then(snap => {
+                    if (snap.exists()) premiumSettings = snap.val();
+                });
+                
+                await Promise.all([authReadyPromise, premiumSettingsPromise]);
+                
+                await navigateTo('home');
+
+                setupFirebaseMessaging();
+
+                Promise.all([
+                    fetchAllContent(),
+                    fetchAndCheckNotifications(),
+                    fetchAdSettings(),
+                    fetchSocialLinks(),
+                    fetchUpdateAdSettings()
+                ]).catch(error => {
+                    console.error("Could not load background data, some features might be degraded.", error);
+                });
+
+            } catch (error) {
+                console.error("Critical error during app initialization:", error);
+                try {
+                    await navigateTo('home');
+                } catch(renderError) {
+                    console.error("Failed to render home page after an error:", renderError);
+                    appContainer.innerHTML = \`<div class="p-8 text-center text-red-400">A critical error occurred. Please refresh the page.</div>\`;
+                }
+            } finally {
+                initializationComplete = true;
+                clearTimeout(safetyTimeout);
+                hideLoader();
+            }
+        };

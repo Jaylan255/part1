@@ -1,0 +1,610 @@
+        const renderDetailsPage = async (itemId, itemType) => {
+            if (!itemId || !itemType) { appContainer.innerHTML = 'Content ID or Type is missing.'; return; }
+            
+            const allContent = await fetchAllContent();
+            const item = allContent.find(c => c.id === itemId);
+
+            if (!item) { appContainer.innerHTML = `<div class="page text-center p-8"><p>Content unavailable. It might have been removed.</p><button id="back-btn" class="mt-4 bg-red-600 text-white font-bold py-2 px-4 rounded">Go Back</button></div>`; document.getElementById('back-btn')?.addEventListener('click', handleBack); return; }
+            
+            const header = `
+                <div class="relative h-64 md:h-96">
+                    ${item.posterUrl ? `<img src="${item.posterUrl}" class="w-full h-full object-cover opacity-30">` : ''}
+                    <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+                    <button id="back-btn" class="absolute top-4 left-4 bg-black/50 hover:bg-gray-800 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors z-10"><i class="fas fa-arrow-left"></i></button>
+                    <div class="absolute bottom-0 left-0 right-0 p-4 flex items-end space-x-4">
+                        ${item.posterUrl ? `<img src="${item.posterUrl}" class="w-28 md:w-36 h-auto object-cover rounded-lg shadow-2xl flex-shrink-0">` : ''}
+                        <div class="flex-grow"><h1 class="text-2xl md:text-4xl font-bold">${item.title || ''}</h1><p class="text-slate-400">${item.year || ''}</p></div>
+                    </div>
+                </div>`;
+            
+            const metaInfo = `
+                <div class="p-4 pt-4 space-y-6">
+                    <div class="flex items-center justify-between bg-gray-900 rounded-lg p-3 flex-wrap gap-4">
+                        <div class="flex items-center space-x-4 flex-wrap gap-x-6 gap-y-2">
+                            <div class="flex items-center space-x-2">
+                                <button data-vote="like" class="vote-btn text-xl text-slate-400 hover:text-green-500 transition-colors"><i class="fas fa-thumbs-up"></i></button>
+                                <span id="likes-count" class="font-bold text-base w-6 text-center">${item.likes || 0}</span>
+                                <button data-vote="dislike" class="vote-btn text-xl text-slate-400 hover:text-red-500 transition-colors"><i class="fas fa-thumbs-down"></i></button>
+                                <span id="dislikes-count" class="font-bold text-base w-6 text-center">${item.dislikes || 0}</span>
+                            </div>
+                            ${item.rating ? `<div class="flex items-center space-x-1"><i class="fas fa-star text-yellow-400"></i><span class="font-bold text-lg text-white">${item.rating}</span><span class="text-slate-400">/10</span></div>` : ''}
+                        </div>
+                        <button id="share-btn" class="bg-gray-800 hover:bg-blue-600 text-slate-300 hover:text-white font-bold py-2 px-3 rounded-lg flex items-center transition-colors">
+                            <i class="fas fa-share-alt"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center space-x-2 text-slate-400 flex-wrap gap-2">
+                        ${item.category ? `<span class="border border-slate-600 rounded px-2 py-0.5 text-sm">${item.category}</span>` : ''}
+                    </div>
+                    <div><h2 class="text-lg font-semibold mb-2">Description</h2><p class="text-slate-300 leading-relaxed">${item.description || 'No description available.'}</p></div>
+                    <div><h2 class="text-lg font-semibold mb-2">Cast</h2><p class="text-slate-400">${item.cast || 'N/A'}</p></div>
+                </div>`;
+            
+            let contentBody = '';
+            if (item.type === 'movie' || item.type === 'adult') {
+                const parts = (item.parts && typeof item.parts === 'object') ? Object.values(item.parts) : [];
+                if (parts.length > 0) {
+                    contentBody = `<div class="px-4 pb-4 space-y-3">${parts.map((part, i) => part ? `
+                        <div class="bg-gray-900 p-3 rounded-lg"><h3 class="font-semibold mb-2">${part.title || `Part ${i+1}`}</h3>
+                            ${renderActionButtons(part, 'small')}
+                        </div>` : '').join('')}</div>`;
+                } else {
+                    contentBody = `<div class="px-4 pb-4">${renderActionButtons(item, 'large')}</div>`;
+                }
+            } else if (item.type === 'series') {
+                const seasons = item.seasons && typeof item.seasons === 'object' ? Object.values(item.seasons).sort((a,b) => (a.number || 0) - (b.number || 0)) : [];
+                contentBody = `
+                    <div class="px-4 pb-4 space-y-4">
+                        <div class="relative"><input id="episode-search" type="text" placeholder="Search episodes by number or title..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 pl-10 pr-4 focus:outline-none focus:ring-1 focus:ring-red-500"><i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i></div>
+                        <div id="seasons-container" class="space-y-4">
+                        ${seasons.length > 0 ? seasons.map((season, i) => {
+                            if (!season) return '';
+                            const episodes = season.episodes && typeof season.episodes === 'object' ? Object.values(season.episodes).sort((a, b) => getEpisodeNumber(a) - getEpisodeNumber(b)) : [];
+                            return `
+                            <div class="season-block"><h3 class="text-xl font-bold mb-2">Season ${season.number || i + 1}</h3>
+                                <div class="episodes-list space-y-2">
+                                ${episodes.length > 0 ? episodes.map(ep => {
+                                    if (!ep) return '';
+                                    const parts = ep.parts && typeof ep.parts === 'object' ? Object.values(ep.parts) : [];
+                                    const partsHtml = parts.map(part => `
+                                        <div class="bg-gray-950 p-2 rounded-md mt-2 ml-4">
+                                            <p class="font-semibold text-sm">${part.title}</p>
+                                            ${renderActionButtons(part, 'small')}
+                                        </div>`).join('');
+                                    
+                                    return `
+                                    <div class="episode-item bg-gray-900 p-3 rounded-lg" data-title="e${ep.episodeNumber || ep.number} ${ep.title || ''}">
+                                        <p class="font-semibold">E${ep.episodeNumber || ep.number} - ${ep.title || 'Untitled Episode'}</p>
+                                        ${renderActionButtons(ep, 'small')}
+                                        ${partsHtml}
+                                    </div>`;
+                                }).join('') : '<p class="text-slate-400 px-3">No episodes available for this season.</p>'}
+                                </div>
+                            </div>`;
+                        }).join('') : '<p class="text-slate-400">No seasons available for this series.</p>'}
+                        </div>
+                    </div>`;
+            }
+
+            appContainer.innerHTML = `<div class="page">${header}${metaInfo}${contentBody}<div id="recommendations-container" class="border-t border-gray-800 mt-4"></div></div>`;
+            
+            if (item.category) {
+                const recommendations = allContent.filter(c => c.category === item.category && c.id !== itemId && c.isPublished !== false);
+                const recommendationsContainer = document.getElementById('recommendations-container');
+                if (recommendationsContainer && recommendations.length > 0) {
+                    recommendationsContainer.innerHTML = recommendationsCarouselTemplate('You May Also Like', recommendations);
+                }
+            }
+            
+            addDetailsPageEventListeners(item.id, item.type);
+            document.getElementById('episode-search')?.addEventListener('input', handleEpisodeSearch);
+        };
+        
+        const renderXXXVideoPage = async (itemId) => {
+            const allContent = await fetchAllContent();
+            const item = allContent.find(c => c.id === itemId && c.type === 'Education');
+
+            if (!item || !item.videoUrl) {
+                appContainer.innerHTML = `<div class="page text-center p-8"><p>Video not available.</p><button id="back-btn" class="mt-4 bg-red-600 text-white font-bold py-2 px-4 rounded">Go Back</button></div>`;
+                document.getElementById('back-btn')?.addEventListener('click', handleBack);
+                return;
+            }
+
+            appContainer.innerHTML = `
+                <div class="page">
+                    <header class="flex items-center space-x-4 p-4 sticky top-0 bg-black z-10">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-xl font-bold truncate">${item.title}</h1>
+                    </header>
+                    <div class="p-4">
+                        <div class="aspect-video bg-black rounded-lg overflow-hidden">
+                            <iframe src="${item.videoUrl}" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="position:absolute;top:0;left:0;width:100%;height:100%;" title="${item.title}"></iframe>
+                        </div>
+                        <div class="mt-4">
+                            <h2 class="text-2xl font-bold">${item.title}</h2>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };
+
+        const renderVideoDetailPage = async (itemId, itemType) => {
+             const allContent = await fetchAllContent();
+             const item = allContent.find(c => c.id === itemId && c.type === itemType);
+
+            if (!item) {
+                appContainer.innerHTML = `<div class="page text-center p-8"><p>Content unavailable. It might have been removed.</p><button id="back-btn" class="mt-4 bg-red-600 text-white font-bold py-2 px-4 rounded">Go Back</button></div>`;
+                document.getElementById('back-btn')?.addEventListener('click', handleBack);
+                return;
+            }
+
+            const { previewUrl } = getGoogleDriveUrls(item.videoUrl);
+
+            appContainer.innerHTML = `
+                <div class="page">
+                    <header class="flex items-center space-x-4 p-4 sticky top-0 bg-black z-10">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-xl font-bold truncate">${item.title}</h1>
+                    </header>
+                    <div class="p-4">
+                        ${previewUrl ? `
+                            <div class="aspect-video bg-black rounded-lg overflow-hidden">
+                                <iframe src="${previewUrl}" frameborder="0" allow="autoplay; fullscreen" allowfullscreen class="w-full h-full"></iframe>
+                            </div>
+                        ` : `
+                            <div class="aspect-video bg-gray-900 rounded-lg flex items-center justify-center">
+                                <p class="text-slate-400">Video not available.</p>
+                            </div>
+                        `}
+                        <div class="mt-4">
+                            <h2 class="text-2xl font-bold">${item.title}</h2>
+                            ${item.posterUrl ? `<img src="${item.posterUrl}" class="w-full h-auto object-cover rounded-lg mt-4 shadow-lg">` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };
+
+        const handleEpisodeSearch = (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            document.querySelectorAll('.episode-item').forEach(item => {
+                const title = item.dataset.title?.toLowerCase() || '';
+                item.style.display = title.includes(query) ? 'block' : 'none';
+            });
+        };
+
+        const renderSearchPage = async () => {
+            appContainer.innerHTML = `
+                <div class="page p-4">
+                    <div class="pt-4 mb-4">${SwaMediaHeader}</div>
+                    
+                    <!-- Standard Search -->
+                    <div class="mb-6">
+                        <label for="standard-search-input" class="block text-lg font-semibold text-slate-300 mb-2">Standard Search</label>
+                        <div class="relative">
+                            <input id="standard-search-input" placeholder="Search by exact title..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- AI Search -->
+                    <div class="mb-6">
+                        <label for="ai-search-input" class="block text-lg font-semibold text-slate-300 mb-2">
+                            <i class="fas fa-robot text-red-500 mr-2"></i>AI Search Bar
+                        </label>
+                        <div class="relative">
+                            <textarea id="ai-search-input" placeholder="Describe a movie... e.g., 'action movie ya 2023'" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-red-500 resize-none" rows="1"></textarea>
+                             <i class="fas fa-magic absolute left-3 top-5 -translate-y-1/2 text-slate-400"></i>
+                        </div>
+                    </div>
+
+                    <div id="swamedia-ads-container" class="mb-6"></div>
+                    <div id="search-results" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><p class="col-span-full text-center text-slate-400 mt-8">Start typing in a search bar to see results.</p></div>
+                </div>`;
+            
+            const standardSearchInput = document.getElementById('standard-search-input');
+            const aiSearchInput = document.getElementById('ai-search-input');
+
+            aiSearchInput.addEventListener('input', (e) => {
+                 standardSearchInput.value = ''; // Clear the other input
+                 e.target.style.height = 'auto';
+                 e.target.style.height = (e.target.scrollHeight) + 'px';
+                 handleAISearch(e);
+            });
+            
+            standardSearchInput.addEventListener('input', (e) => {
+                aiSearchInput.value = ''; // Clear the other input
+                aiSearchInput.style.height = 'auto'; // Reset height
+                handleStandardSearch(e);
+            });
+
+            renderSwaMediaAds();
+        };
+
+        const calculateAIScore = (item, query) => {
+            if (!query) return 0;
+
+            const stopWords = new Set(['the', 'a', 'an', 'is', 'in', 'on', 'of', 'for', 'with', 'to', 'and', 'or', 'but', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'what', 'who', 'when', 'where', 'why', 'how', 'movie', 'movies', 'series', 'dj', 'ya', 'za', 'na', 'kama', 'kwa', 'au', 'ni']);
+            
+            const processText = (text) => (text || '').toLowerCase();
+            
+            const processQuery = (q) => {
+                const tokens = processText(q).split(/[\s,.-]+/).filter(w => w.length > 1 && !stopWords.has(w));
+                // Simple stemming
+                return tokens.map(token => {
+                    if (token.endsWith('s')) return token.slice(0, -1);
+                    if (token.endsWith('ing')) return token.slice(0, -3);
+                    if (token.endsWith('ed')) return token.slice(0, -2);
+                    return token;
+                });
+            };
+
+            const queryTokens = processQuery(query);
+            if (queryTokens.length === 0 && !query.match(/\d/)) return 0; // Don't search if only stopwords
+            
+            let score = 0;
+            const weights = {
+                title: 50,
+                fullTitle: 200,
+                category: 30,
+                dj: 30,
+                description: 3,
+                fullDescription: 50,
+                year: 40,
+                cast: 2,
+                rating: 10
+            };
+
+            const title = processText(item.title);
+            const description = processText(item.description);
+            const category = processText(item.category);
+            const dj = processText(item.dj);
+            const cast = processText(item.cast);
+            const itemType = processText(item.type);
+
+            // Full phrase matching (higher weight)
+            if (title.includes(query.toLowerCase())) score += weights.fullTitle;
+            if (description.includes(query.toLowerCase())) score += weights.fullDescription;
+            
+            // Token-based matching
+            queryTokens.forEach(token => {
+                if (title.includes(token)) score += weights.title;
+                if (category.includes(token)) score += weights.category;
+                if (itemType.includes(token)) score += weights.category; // Treat type like a category
+                if (dj.includes(token)) score += weights.dj;
+                if (description.includes(token)) score += weights.description;
+                if (cast.includes(token)) score += weights.cast;
+            });
+            
+            // Contextual & Numeric Keyword Matching
+            const numbers = query.match(/\d+(\.\d+)?/g) || [];
+            numbers.forEach(numStr => {
+                const num = parseFloat(numStr);
+                // Year match
+                if (num >= 1900 && num <= new Date().getFullYear() + 1) {
+                    if (item.year && item.year.toString() === numStr) {
+                        score += weights.year;
+                    }
+                }
+                // Rating match
+                else if (num >= 0 && num <= 10) {
+                     if (item.rating && Math.abs(parseFloat(item.rating) - num) < 1.0) {
+                         score += weights.rating * (10 - Math.abs(parseFloat(item.rating) - num));
+                     }
+                }
+            });
+
+            if ((query.includes('new') || query.includes('mpya') || query.includes('recent')) && item.year >= new Date().getFullYear() - 2) {
+                score += 25;
+            }
+            if ((query.includes('old') || query.includes('zamani')) && item.year < 2010) {
+                score += 20;
+            }
+            if ((query.includes('best') || query.includes('kali') || query.includes('nzuri')) && item.rating) {
+                score += parseFloat(item.rating) * 5;
+            }
+            
+            // Partial word matching bonus for title
+            if (query.length > 3 && title.startsWith(query.toLowerCase())) {
+                 score += 60;
+            }
+
+            return score;
+        };
+
+        const handleAISearch = async (e) => {
+            const query = e.target.value;
+            const resultsContainer = document.getElementById('search-results');
+            
+            if (!query || query.trim().length < 2) {
+                resultsContainer.innerHTML = '<p class="col-span-full text-center text-slate-400 mt-8">Describe the movie or series you are looking for in the AI Search Bar.</p>';
+                return;
+            }
+            
+            resultsContainer.innerHTML = `<div class="col-span-full flex justify-center mt-8"><div class="w-8 h-8 border-4 border-red-500 border-t-transparent rounded-full animate-spin"></div></div>`;
+            
+            const allContent = await fetchAllContent();
+            const publishedContent = allContent.filter(item => item && item.title && item.isPublished !== false);
+
+            const scoredResults = publishedContent
+                .map(item => ({ ...item, score: calculateAIScore(item, query) }))
+                .filter(item => item.score > 0)
+                .sort((a, b) => b.score - a.score);
+
+            if (scoredResults.length > 0) {
+                resultsContainer.innerHTML = scoredResults.map((item, index) => 
+                    itemCardTemplate(item, item.type, `search-result-item" style="animation-delay: ${Math.min(index * 30, 500)}ms;`)
+                ).join('');
+            } else {
+                resultsContainer.innerHTML = `<p class="col-span-full text-center text-slate-400 mt-8">No results found for "${e.target.value}"</p>`;
+            }
+        };
+
+        const handleStandardSearch = async (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            const resultsContainer = document.getElementById('search-results');
+            
+            if (!query) {
+                resultsContainer.innerHTML = '<p class="col-span-full text-center text-slate-400 mt-8">Start typing in a search bar to see results.</p>';
+                return;
+            }
+            
+            resultsContainer.innerHTML = `<div class="col-span-full flex justify-center mt-8"><div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div></div>`;
+            
+            const allContent = await fetchAllContent();
+            const publishedContent = allContent.filter(item => item && item.title && item.isPublished !== false);
+
+            const filteredResults = publishedContent.filter(item => 
+                (item.title || '').toLowerCase().includes(query)
+            );
+
+            if (filteredResults.length > 0) {
+                resultsContainer.innerHTML = filteredResults.map((item, index) => 
+                    itemCardTemplate(item, item.type, `search-result-item" style="animation-delay: ${Math.min(index * 30, 500)}ms;`)
+                ).join('');
+            } else {
+                resultsContainer.innerHTML = `<p class="col-span-full text-center text-slate-400 mt-8">No results found for "${e.target.value}"</p>`;
+            }
+        };
+
+        const renderSwaMediaAds = async () => {
+            const container = document.getElementById('swamedia-ads-container');
+            if (!container) return;
+
+            try {
+                const adsSnap = await fetchData('swaMediaAds');
+                if (!adsSnap.exists()) {
+                    container.style.display = 'none';
+                    return;
+                }
+
+                const allAds = transformSnapshotToArray(adsSnap);
+                const activeAds = allAds.filter(ad => ad.isActive === true);
+
+                if (activeAds.length === 0) {
+                    container.style.display = 'none';
+                    return;
+                }
+
+                // Render the most recent active ad.
+                const ad = activeAds.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
+
+                let adHtml = '';
+                const adTitleHtml = ad.title ? `<h3 class="text-lg font-bold mb-3">${ad.title}</h3>` : '';
+
+                if (ad.type === 'image' && ad.imageUrl) {
+                    adHtml = `
+                        ${adTitleHtml}
+                        <a href="${ad.linkUrl || '#'}" target="_blank" class="block w-full rounded-lg overflow-hidden shadow-lg hover:shadow-red-500/50 transition-shadow">
+                            <img src="${ad.imageUrl}" alt="${ad.title || 'Advertisement'}" class="w-full h-auto object-cover">
+                        </a>
+                    `;
+                } else if (ad.type === 'video' && ad.videoUrl) {
+                    adHtml = `
+                        ${adTitleHtml}
+                        <div class="w-full rounded-lg overflow-hidden shadow-lg aspect-video bg-black">
+                            <video src="${ad.videoUrl}" controls muted playsinline class="w-full h-full"></video>
+                        </div>
+                    `;
+                } else if (ad.type === 'movie-list' && ad.movieIds && ad.movieIds.length > 0) {
+                    const allContent = await fetchAllContent();
+                    const adMovies = allContent.filter(item => ad.movieIds.includes(item.id));
+                    if (adMovies.length > 0) {
+                        adHtml = `
+                            <div>
+                                ${adTitleHtml || `<h3 class="text-lg font-bold mb-3">Featured Content</h3>`}
+                                <div class="flex overflow-x-auto space-x-4 pb-4 -mb-4 horizontal-scroll">
+                                    ${adMovies.map(item => itemCardTemplate(item, item.type)).join('')}
+                                    <div class="flex-shrink-0 w-1"></div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+
+                if (adHtml) {
+                    container.innerHTML = adHtml;
+                    container.style.display = 'block';
+                } else {
+                    container.style.display = 'none';
+                }
+
+            } catch (error) {
+                console.error("Error rendering SwaMedia Ads:", error);
+                container.style.display = 'none';
+            }
+        };
+
+        const renderAllSeriesPage = async () => {
+            const [seriesBannersSnap, categoriesSnap] = await Promise.all([
+                fetchData('seriesbanners'),
+                fetchData('categories')
+            ]);
+            const allContent = await fetchAllContent();
+            const seriesBanners = transformSnapshotToArray(seriesBannersSnap);
+            const categories = transformSnapshotToArray(categoriesSnap);
+
+            const seriesWithTypes = allContent.filter(c => c.type === 'series' && c.isPublished !== false);
+
+            const trendingSeries = [...seriesWithTypes].sort((a,b) => (b.rating || 0) - (a.rating || 0)).slice(0, 15);
+            const recentlyAddedSeries = seriesWithTypes.slice(0, 15);
+
+            appContainer.innerHTML = `
+                <div class="page">
+                    <div class="px-4 pt-6">${SwaMediaHeader}</div>
+                    <div id="series-banner-carousel-container" class="mt-4 px-4"></div>
+                    
+                    ${genreCarouselTemplate(categories)}
+
+                    <div class="px-4 mt-6">
+                        <div class="relative">
+                            <input id="series-search-input" type="text" placeholder="Search all series..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 pl-10 pr-4 focus:outline-none focus:ring-1 focus:ring-red-500">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        </div>
+                    </div>
+
+                    ${carouselTemplate('Trending Series', trendingSeries, 'series')}
+                    ${carouselTemplate('Recently Added', recentlyAddedSeries, 'series')}
+                    <div class="p-4">
+                        <h1 class="text-2xl font-bold mb-4 mt-4">All Series</h1>
+                        <div id="all-series-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                            ${seriesWithTypes.length > 0 ? seriesWithTypes.map(item => itemCardTemplate(item, 'series')).join('') : `<p class="col-span-full text-center text-slate-400 mt-8">No series found.</p>`}
+                        </div>
+                         <p id="no-series-results" class="col-span-full text-center text-slate-400 mt-8 hidden">No series found matching your search.</p>
+                    </div>
+                </div>
+            `;
+            
+            renderBannerCarousel(seriesBanners, 'series-banner-carousel-container');
+            document.getElementById('series-search-input').addEventListener('input', handleSeriesSearch);
+        };
+
+        const handleSeriesSearch = (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            const grid = document.getElementById('all-series-grid');
+            const items = grid.querySelectorAll('.item-card');
+            const noResultsMessage = document.getElementById('no-series-results');
+            let visibleCount = 0;
+
+            items.forEach(item => {
+                const title = item.dataset.title.toLowerCase();
+                const isVisible = title.includes(query);
+                item.style.display = isVisible ? 'block' : 'none';
+                if (isVisible) {
+                    visibleCount++;
+                }
+            });
+            noResultsMessage.style.display = visibleCount === 0 ? 'block' : 'none';
+        };
+
+        const renderCategoriesPage = async () => {
+            const categoriesSnap = await fetchData('categories');
+            const categories = transformSnapshotToArray(categoriesSnap);
+            appContainer.innerHTML = `
+                <div class="page p-4">
+                    <div class="pt-4 mb-4">${SwaMediaHeader}</div>
+                    <div class="relative mb-6">
+                        <input id="category-search-input" type="text" placeholder="Search for a genre..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-red-500">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    </div>
+                    <div id="categories-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        ${(categories || []).map(cat => cat ? `<div data-category-name="${cat.name}" class="category-item bg-gray-900 hover:bg-red-600 transition-colors cursor-pointer flex items-center justify-center p-6 rounded-lg shadow-lg aspect-video"><span class="font-semibold text-center">${cat.name}</span></div>` : '').join('')}
+                    </div>
+                    <p id="no-category-results" class="text-center text-slate-400 mt-8 hidden col-span-full">No genres found.</p>
+                </div>`;
+            document.getElementById('category-search-input').addEventListener('input', handleCategorySearch);
+        };
+
+        const handleCategorySearch = (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            const grid = document.getElementById('categories-grid');
+            const items = grid.querySelectorAll('.category-item');
+            const noResultsMessage = document.getElementById('no-category-results');
+            let visibleCount = 0;
+
+            items.forEach(item => {
+                const name = item.dataset.categoryName.toLowerCase();
+                const isVisible = name.includes(query);
+                item.style.display = isVisible ? 'flex' : 'none';
+                if (isVisible) {
+                    visibleCount++;
+                }
+            });
+
+            if (visibleCount === 0) {
+                noResultsMessage.classList.remove('hidden');
+            } else {
+                noResultsMessage.classList.add('hidden');
+            }
+        };
+
+        const renderCategoryContentPage = async (categoryName) => {
+             const allContent = await fetchAllContent();
+             const filtered = allContent.filter(item => item && (item.category === categoryName || (Array.isArray(item.genres) && item.genres.includes(categoryName))) && item.isPublished !== false);
+             
+             appContainer.innerHTML = `
+                <div class="page p-4">
+                    <header class="flex items-center space-x-4 pt-4 mb-4">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-2xl font-bold">${categoryName}</h1>
+                    </header>
+                     <div id="category-results" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        ${filtered.length > 0 ? filtered.map(item => itemCardTemplate(item, item.type)).join('') : `<p class="col-span-full text-center text-slate-400 mt-8">No content found in this category.</p>`}
+                     </div>
+                </div>
+             `;
+             document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };
+
+        const renderGenreContentPage = async (genreName) => {
+             const allContent = await fetchAllContent();
+             const filtered = allContent.filter(item => item && (item.category === genreName || (Array.isArray(item.genres) && item.genres.includes(genreName))) && item.isPublished !== false);
+             
+             appContainer.innerHTML = `
+                <div class="page p-4">
+                    <header class="flex items-center space-x-4 pt-4 mb-4">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-2xl font-bold">${genreName}</h1>
+                    </header>
+                     <div id="genre-results" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        ${filtered.length > 0 ? filtered.map(item => itemCardTemplate(item, item.type)).join('') : `<p class="col-span-full text-center text-slate-400 mt-8">No content found in this genre.</p>`}
+                     </div>
+                </div>
+             `;
+             document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };
+        
+        const renderDjPage = async () => {
+             const allContent = await fetchAllContent();
+             const djContent = allContent.filter(item => item && item.dj && item.dj.trim() !== '' && item.isPublished !== false);
+
+             appContainer.innerHTML = `
+                <div class="page p-4">
+                    <header class="flex items-center space-x-4 pt-4 mb-4">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-2xl font-bold">DJ Movies & Series</h1>
+                    </header>
+                     <div id="dj-results" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        ${djContent.length > 0 ? djContent.map(item => itemCardTemplate(item, item.type)).join('') : `<p class="col-span-full text-center text-slate-400 mt-8">No DJ content found.</p>`}
+                     </div>
+                </div>
+             `;
+             document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };
+
+        const renderSeeAllPage = (title, items) => {
+             appContainer.innerHTML = `
+                <div class="page p-4">
+                    <header class="flex items-center space-x-4 pt-4 mb-4">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-2xl font-bold">${title}</h1>
+                    </header>
+                     <div id="see-all-results" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        ${items.length > 0 ? items.map(item => itemCardTemplate(item, item.type || 'movie')).join('') : `<p class="col-span-full text-center text-slate-400 mt-8">No content found.</p>`}
+                     </div>
+                </div>
+             `;
+             document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };

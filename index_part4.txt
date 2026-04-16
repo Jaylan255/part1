@@ -1,0 +1,548 @@
+        const renderStaticPage = async (pageKey) => {
+            const title = pageKey.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+            const pageSnap = await fetchData(`pages/${pageKey}`);
+            let content = pageSnap.exists() ? pageSnap.val() : null;
+
+            if (!content) {
+                if (pageKey === 'disclaimer') {
+                    content = `Hakuna Hati ya Umiliki wa Filamu
+        Swamedia App haina umiliki wa movies, series, au maudhui yote yaliyopo kwenye app. Yote yanatolewa kwa kusambaza burudani kwa watumiaji tu.
+        Matumizi Binafsi Pekee
+        Maudhui yote yanayopatikana kwenye Swamedia App ni kwa matumizi binafsi. Utoaji, mauzo, au usambazaji wa maudhui bila idhini ya wamiliki ni kinyume cha sheria.
+        Hakuna Udhibiti wa Mwanga wa Internet
+        Ubora wa streaming na download unategemea ubora wa internet yako. Swamedia App haiwezi kudhibiti kasi ya mtandao wako.
+        Responsibility ya Premium
+        Malipo ya Premium yanapokelewa moja kwa moja. Hakikisha chanzo cha malipo ni sahihi. Swamedia App haiwezi kurudisha malipo baada ya huduma kutumika.
+        Maudhui ya Wateja
+        Maoni, reviews, au uploads zinazofanywa na watumiaji ni jambo la kibinafsi la mtumiaji. Swamedia App haiwezi kuchukua jukumu lolote juu ya maudhui hayo.
+        Sheria na Vikwazo
+        Watumiaji wanapaswa kufuata sheria za nchi yao kuhusu usambazaji na kutazama maudhui ya burudani.
+        Kwa ufupi: Swamedia App ni jukwaa la burudani, na yote ni kwa kusoma na kutazama binafsi, bila dhamana ya kisheria kwa maudhui yaliyosambazwa.`;
+                } else if (pageKey === 'privacyPolicy') {
+                    content = `You can view our privacy policy by visiting the following link:\n\nhttps://www.termsfeed.com/live/69477a34-04d1-4625-bc7e-bbeb72583a6c`;
+                } else if (pageKey === 'help') {
+                    content = `Help – Swamedia App (Step by Step)
+        Karibu kwenye Swamedia App! Hapa utajifunza jinsi ya kutumia app kuangalia movies na series zilizotafsiriwa Kiswahili, kupanua Premium, na features nyingine.
+
+        1. Jinsi ya Kutazama Movies na Series
+        Step 1: Fungua app ya Swamedia
+        Step 2: Chagua Home page ili kuona movies na series zilizopendekezwa
+        Step 3: Bonyeza movie au series unayotaka kutazama
+        Step 4: Bonyeza Play ili kuanza streaming
+        Step 5: Kwa watumiaji wa Premium, streaming ni bila matangazo na kwa ubora wa juu
+
+        2. Jinsi ya Kupanua Premium
+        Step 1: Fungua Profile
+        Step 2: Chagua Upgrade to Premium
+        Step 3: Chagua package unayotaka kulipa:
+        Tsh 1,000 – Siku 1
+        Tsh 1,500 – Wiki 1
+        Tsh 3,000 – Wiki 2
+        Tsh 5,000 – Mwezi 1
+        Step 4: Lipa kupitia njia uliyochagua (Tigo Pesa, M-Pesa, Airtel Money, n.k.)
+        Step 5: Baada ya malipo, utapata faida zote za Premium moja kwa moja
+
+        3. Jinsi ya Kuangalia Movies Offline (Download)
+        Step 1: Chagua movie au series unayotaka kupakua
+        Step 2: Bonyeza Download icon
+        Step 3: Subiri download ikamilike
+        Step 4: Fungua Downloads kwenye app ili kuangalia movie bila internet
+
+        4. Jinsi ya Kureset Password
+        Step 1: Fungua screen ya Login
+        Step 2: Bonyeza Forgot Password?
+        Step 3: Ingiza email uliyojisajili nayo
+        Step 4: Fuata maelekezo ya ku-reset password kupitia email yako
+
+        5. Mambo ya Kuzingatia
+        - Hakikisha una internet yenye nguvu kwa streaming
+        - Premium inatoa streaming bila matangazo na access ya maudhui yote
+        - Zingatia storage ya simu kama unapakua movies`;
+                } else if (pageKey === 'aboutUs') {
+                    content = `About Us – Swamedia App
+        Swamedia App ni jukwaa la kisasa la burudani lililoundwa kwa ajili ya Watanzania na wapenda filamu kwa ujumla, likiwa na lengo la kukuleta movies na series zilizotafsiriwa kwa Kiswahili kwa ubora wa hali ya juu.
+
+        Tunatoa maudhui mbalimbali yakiwemo:
+        🎬 Movies za Kimataifa zilizotafsiriwa Kiswahili
+        📺 TV Series maarufu
+        🎥 Action, Drama, Romance, Horror, Comedy na Genres nyingine nyingi
+        📱 Muonekano rahisi na rafiki kwa mtumiaji (user-friendly)
+
+        Huduma ya Premium
+        Kwa watumiaji wanaotaka kufurahia bila usumbufu wa matangazo na kupata access kamili ya maudhui yote, Swamedia App inatoa huduma ya Premium kwa bei nafuu sana:
+        💰 Tsh 1,000 – Siku 1
+        💰 Tsh 1,500 – Wiki 1
+        💰 Tsh 3,000 – Wiki 2
+        💰 Tsh 5,000 – Mwezi 1
+
+        Faida za Premium:
+        ✅ Kutazama bila matangazo
+        ✅ Access ya movies & series zote
+        ✅ Streaming yenye kasi na ubora mzuri
+        ✅ Content mpya mapema
+
+        Dhamira Yetu
+        Dhamira ya Swamedia App ni:
+        - Kukuza matumizi ya lugha ya Kiswahili kwenye burudani
+        - Kuwapa watumiaji maudhui bora kwa gharama nafuu
+        - Kuweka mazingira salama, rahisi na ya kuaminika kwa watumiaji wote
+
+        Kwa Nini Uchague Swamedia App?
+        ⭐ Kiswahili safi na kinachoeleweka
+        ⭐ Content mpya inaongezwa mara kwa mara
+        ⭐ Inafanya kazi vizuri kwenye simu za kawaida
+        ⭐ Huduma kwa wateja iko tayari kukusaidia
+
+        Swamedia App – Burudani Halisi kwa Kiswahili 🇹🇿`;
+                } else {
+                    content = 'Content not available.';
+                }
+            }
+            
+            appContainer.innerHTML = `
+                <div class="page p-4">
+                     <header class="flex items-center space-x-4 pt-4 mb-4">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-2xl font-bold">${title}</h1>
+                    </header>
+                    <div class="bg-gray-900 p-4 rounded-lg whitespace-pre-wrap text-slate-300 leading-relaxed">${content}</div>
+                </div>
+            `;
+            document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };
+
+        const renderStoryZonePage = async () => {
+            const [storiesSnap, storyBannersSnap] = await Promise.all([
+                fetchData('stories'),
+                fetchData('storybanners')
+            ]);
+            const stories = transformSnapshotToArray(storiesSnap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            const storyBanners = transformSnapshotToArray(storyBannersSnap);
+
+            appContainer.innerHTML = `
+                <div id="storyZonePage" class="page p-4">
+                    <header class="flex items-center space-x-4 pt-4 mb-4">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-2xl font-bold">StoryZone</h1>
+                    </header>
+                    <div id="story-banner-carousel-container" class="mb-6"></div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        ${stories.length > 0 ? stories.map(story => itemCardTemplate(story, 'story')).join('') : `<p class="col-span-full text-center text-slate-400 mt-8">No stories available right now.</p>`}
+                    </div>
+                </div>
+            `;
+            document.getElementById('back-btn')?.addEventListener('click', handleBack);
+            renderBannerCarousel(storyBanners, 'story-banner-carousel-container');
+        };
+
+        const renderStoryDetailPage = async (storyId) => {
+            const storySnap = await fetchData(`stories/${storyId}`);
+            if (!storySnap.exists()) {
+                appContainer.innerHTML = `<div class="page text-center p-8"><p>Story not found.</p><button id="back-btn" class="mt-4 bg-red-600 text-white font-bold py-2 px-4 rounded">Go Back</button></div>`;
+                document.getElementById('back-btn')?.addEventListener('click', handleBack);
+                return;
+            }
+            const story = { id: storyId, ...storySnap.val() };
+            const chapters = story.chapters ? Object.keys(story.chapters).map(key => ({ id: key, ...story.chapters[key] })) : [];
+
+            appContainer.innerHTML = `
+                <div class="page">
+                    <div class="relative h-64">
+                        ${story.posterUrl ? `<img src="${story.posterUrl}" class="w-full h-full object-cover opacity-30">` : ''}
+                        <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+                        <button id="back-btn" class="absolute top-4 left-4 bg-black/50 hover:bg-gray-800 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors z-10"><i class="fas fa-arrow-left"></i></button>
+                        <div class="absolute bottom-0 left-0 right-0 p-4">
+                            <h1 class="text-3xl font-bold">${story.title || 'Untitled Story'}</h1>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h2 class="text-xl font-bold mb-3">Chapters</h2>
+                        <div class="space-y-2">
+                            ${chapters.length > 0 ? chapters.map(ch => `
+                                <div class="chapter-link bg-gray-900 hover:bg-gray-800 transition-colors cursor-pointer p-4 rounded-lg flex justify-between items-center" data-story-id="${story.id}" data-chapter-id="${ch.id}">
+                                    <span class="font-semibold">${ch.title}</span>
+                                    <i class="fas fa-chevron-right text-slate-500"></i>
+                                </div>
+                            `).join('') : '<p class="text-slate-400">No chapters available for this story.</p>'}
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };
+
+        const renderChapterReaderPage = async (storyId, chapterId) => {
+            const storySnap = await fetchData(`stories/${storyId}`);
+            if (!storySnap.exists()) {
+                appContainer.innerHTML = `<div class="page text-center p-8"><p>Story not found.</p><button id="back-btn" class="mt-4 bg-red-600 text-white font-bold py-2 px-4 rounded">Go Back</button></div>`;
+                document.getElementById('back-btn')?.addEventListener('click', handleBack);
+                return;
+            }
+            const story = storySnap.val();
+            const chapter = story.chapters ? story.chapters[chapterId] : null;
+             const allChapters = story.chapters ? Object.keys(story.chapters).map(key => ({ id: key, ...story.chapters[key] })) : [];
+
+            if (!chapter) {
+                appContainer.innerHTML = `<div class="page text-center p-8"><p>Chapter not found.</p><button id="back-btn" class="mt-4 bg-red-600 text-white font-bold py-2 px-4 rounded">Go Back</button></div>`;
+                document.getElementById('back-btn')?.addEventListener('click', handleBack);
+                return;
+            }
+            
+            const savedTheme = localStorage.getItem('readerTheme') || 'dark';
+            const savedFontSize = localStorage.getItem('readerFontSize') || '18';
+
+            appContainer.innerHTML = `
+                <div id="reader-container" class="reader-container page fixed inset-0 overflow-y-auto reader-theme-${savedTheme}" style="padding-bottom: 0;">
+                    <header class="reader-header sticky top-0 z-10 p-2 border-b border-gray-700 flex flex-col gap-2">
+                        <div class="flex items-center gap-2">
+                            <button id="back-btn" class="flex-shrink-0 bg-gray-800/50 hover:bg-gray-700/80 rounded-full w-9 h-9 flex items-center justify-center transition-colors"><i class="fas fa-arrow-left"></i></button>
+                            <select id="chapter-selector" class="bg-gray-800/50 border border-gray-600 rounded-md p-1.5 text-sm w-full focus:ring-1 focus:ring-red-500 focus:outline-none">
+                                ${allChapters.map(ch => `<option value="${ch.id}" ${ch.id === chapterId ? 'selected' : ''}>${ch.title}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 px-2">
+                             <div class="flex items-center gap-3">
+                                <button data-theme="dark" class="theme-btn w-6 h-6 rounded-full bg-gray-800 border-2 ${savedTheme === 'dark' ? 'border-red-500' : 'border-gray-600'}"></button>
+                                <button data-theme="sepia" class="theme-btn w-6 h-6 rounded-full bg-[#fbf0d9] border-2 ${savedTheme === 'sepia' ? 'border-red-500' : 'border-gray-600'}"></button>
+                                <button data-theme="light" class="theme-btn w-6 h-6 rounded-full bg-gray-200 border-2 ${savedTheme === 'light' ? 'border-red-500' : 'border-gray-600'}"></button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button id="decrease-font" class="text-lg bg-gray-800/50 hover:bg-gray-700/80 rounded-md w-9 h-9 leading-none">A-</button>
+                                <button id="increase-font" class="text-xl bg-gray-800/50 hover:bg-gray-700/80 rounded-md w-9 h-9 leading-none">A+</button>
+                            </div>
+                        </div>
+                    </header>
+                    <div id="reader-content" class="reader-content p-4 sm:p-6 md:p-8 max-w-3xl mx-auto whitespace-pre-wrap" style="font-size: ${savedFontSize}px;">
+                        ${chapter.content}
+                    </div>
+                </div>
+            `;
+            
+            const readerContainer = document.getElementById('reader-container');
+            const readerContent = document.getElementById('reader-content');
+
+            const scrollKey = `reading-progress-${storyId}-${chapterId}`;
+            const savedScroll = localStorage.getItem(scrollKey);
+            if (savedScroll) {
+                setTimeout(() => {
+                    readerContainer.scrollTop = parseInt(savedScroll, 10);
+                }, 100);
+            }
+
+            readerContainer.addEventListener('scroll', () => {
+                if(scrollSaveTimeout) clearTimeout(scrollSaveTimeout);
+                scrollSaveTimeout = setTimeout(() => {
+                    localStorage.setItem(scrollKey, readerContainer.scrollTop.toString());
+                }, 500);
+            });
+
+            document.getElementById('back-btn')?.addEventListener('click', handleBack);
+            document.getElementById('chapter-selector').addEventListener('change', (e) => {
+                const newChapterId = e.target.value;
+                navigateTo(`chapterReader:${storyId}:${newChapterId}`);
+            });
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const theme = e.target.dataset.theme;
+                    readerContainer.className = readerContainer.className.replace(/reader-theme-\w+/, `reader-theme-${theme}`);
+                    localStorage.setItem('readerTheme', theme);
+                    document.querySelectorAll('.theme-btn').forEach(b => b.classList.replace('border-red-500','border-gray-600'));
+                    e.target.classList.replace('border-gray-600', 'border-red-500');
+                });
+            });
+            document.getElementById('increase-font').addEventListener('click', () => {
+                let currentSize = parseInt(readerContent.style.fontSize);
+                if (currentSize < 32) {
+                    const newSize = currentSize + 1;
+                    readerContent.style.fontSize = `${newSize}px`;
+                    localStorage.setItem('readerFontSize', newSize.toString());
+                }
+            });
+             document.getElementById('decrease-font').addEventListener('click', () => {
+                let currentSize = parseInt(readerContent.style.fontSize);
+                if (currentSize > 12) {
+                    const newSize = currentSize - 1;
+                    readerContent.style.fontSize = `${newSize}px`;
+                    localStorage.setItem('readerFontSize', newSize.toString());
+                }
+            });
+        };
+
+        const renderWakubwaTuPage = async () => {
+            const allContent = await fetchAllContent();
+            
+            const wakubwaContent = allContent.filter(item => {
+                if (!item || item.isPublished === false) return false;
+                if (item.type === 'adult') return true;
+                if (item.category === 'Education') return true;
+                return false;
+            });
+
+            const uniqueIds = new Set();
+            const uniqueContent = wakubwaContent.filter(item => {
+                if (uniqueIds.has(item.id)) {
+                    return false;
+                } else {
+                    uniqueIds.add(item.id);
+                    return true;
+                }
+            });
+
+            appContainer.innerHTML = `
+                <div class="page p-4">
+                    <header class="flex items-center space-x-4 pt-4 mb-4">
+                        <button id="back-btn" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors flex-shrink-0"><i class="fas fa-arrow-left"></i></button>
+                        <h1 class="text-2xl font-bold">Education</h1>
+                    </header>
+                    <div id="wakubwa-tu-results" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        ${uniqueContent.length > 0 ? uniqueContent.map(item => itemCardTemplate(item, item.type || 'adult')).join('') : `<p class="col-span-full text-center text-slate-400 mt-8">No content found in this section.</p>`}
+                    </div>
+                </div>
+            `;
+            document.getElementById('back-btn')?.addEventListener('click', handleBack);
+        };
+
+        const showContactModal = () => {
+            const modal = document.getElementById('premium-modal');
+            const modalContent = modal.querySelector('.modal-content');
+
+            modalContent.innerHTML = `
+                <button id="close-contact-modal-btn" class="absolute top-2 right-2 w-8 h-8 bg-gray-800 hover:bg-gray-700 transition-colors rounded-full text-slate-400 z-10">&times;</button>
+                <h3 class="text-center font-semibold text-xl mb-4 text-red-400"><i class="fas fa-headset mr-2"></i>Contact Support</h3>
+                <div class="space-y-3 text-center">
+                    <p class="text-slate-300">For help or inquiries, use the options below.</p>
+                    <div class="bg-gray-800 p-3 rounded-lg">
+                        <p class="text-slate-400 text-sm">Phone Number</p>
+                        <p class="font-mono text-lg">0748472076</p>
+                    </div>
+                    <button id="copy-number-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"><i class="fas fa-copy mr-2"></i>Copy Number</button>
+                    <a href="https://wa.me/255772822552" target="_blank" class="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"><i class="fab fa-whatsapp mr-2"></i>Chat on WhatsApp</a>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            modal.querySelector('#close-contact-modal-btn').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+
+            modal.querySelector('#copy-number-btn').addEventListener('click', (e) => {
+                const number = '0748472076';
+                navigator.clipboard.writeText(number).then(() => {
+                    const btn = e.currentTarget;
+                    btn.innerHTML = '<i class="fas fa-check mr-2"></i>Copied!';
+                    setTimeout(() => {
+                        btn.innerHTML = '<i class="fas fa-copy mr-2"></i>Copy Number';
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Failed to copy: ', err);
+                    alert('Failed to copy number.');
+                });
+            });
+        }
+
+        const showLoginRequiredModal = () => {
+            const modal = document.getElementById('premium-modal');
+            const modalContent = modal.querySelector('.modal-content');
+            modalContent.innerHTML = `
+                <button id="close-login-required-modal" class="absolute top-2 right-2 w-8 h-8 bg-gray-800 hover:bg-gray-700 transition-colors rounded-full text-slate-400 z-10">&times;</button>
+                <h3 class="text-center font-semibold text-xl mb-4 text-red-400"><i class="fas fa-sign-in-alt mr-2"></i>Access Required</h3>
+                <p class="text-center text-slate-300 mb-6">Jisajili kwanza ili ku access premium au ku watch.</p>
+                <button id="go-to-profile-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">Ingia / Jisajili</button>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            modal.querySelector('#close-login-required-modal').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+
+            modal.querySelector('#go-to-profile-btn').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                navigateTo('profile');
+            });
+        };
+
+        const showIosInstallInstructions = () => {
+            const modal = document.getElementById('premium-modal');
+            const modalContent = modal.querySelector('.modal-content');
+            modalContent.innerHTML = `
+                <button id="close-ios-modal" class="absolute top-2 right-2 w-8 h-8 bg-gray-800 hover:bg-gray-700 transition-colors rounded-full text-slate-400 z-10">&times;</button>
+                <h3 class="text-center font-semibold text-xl mb-4 text-red-400"><i class="fab fa-apple mr-2"></i>Install on iPhone</h3>
+                <div class="space-y-4 text-slate-300">
+                    <p>To install this app on your iPhone, please follow these steps:</p>
+                    <ol class="list-decimal list-inside space-y-2 bg-gray-800 p-4 rounded-lg text-left">
+                        <li>First, ensure you are using the <strong>Safari</strong> browser.</li>
+                        <li>Tap the 'Share' button <i class="fas fa-share-square"></i> at the bottom of the screen.</li>
+                        <li>Scroll down and tap on <strong>'Add to Home Screen'</strong>.</li>
+                        <li>Confirm by tapping 'Add' in the top right corner.</li>
+                    </ol>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            modal.querySelector('#close-ios-modal').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+        };
+
+        const showPremiumRequiredModal = () => {
+            const modal = document.getElementById('premium-modal');
+            const modalContent = modal.querySelector('.modal-content');
+            modalContent.innerHTML = `
+                <button id="close-premium-required-modal" class="absolute top-2 right-2 w-8 h-8 bg-gray-800 hover:bg-gray-700 transition-colors rounded-full text-slate-400 z-10">&times;</button>
+                <h3 class="text-center font-semibold text-xl mb-4 text-red-400"><i class="fas fa-lock mr-2"></i>Premium Content</h3>
+                <p class="text-center text-slate-300 mb-2">Lipia kwanza ili uangalie movizite kwenye app.</p>
+                ${getPremiumPlansHtml('')}
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            modal.querySelector('#close-premium-required-modal').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+        };
+
+        const timeSince = (timestamp) => {
+            if (!timestamp) return '';
+            const seconds = Math.floor((new Date() - new Date(timestamp)) / 1000);
+            let interval = seconds / 31536000;
+            if (interval > 1) { const val = Math.floor(interval); return val + (val === 1 ? " year ago" : " years ago"); }
+            interval = seconds / 2592000;
+            if (interval > 1) { const val = Math.floor(interval); return val + (val === 1 ? " month ago" : " months ago"); }
+            interval = seconds / 86400;
+            if (interval > 1) { const val = Math.floor(interval); return val + (val === 1 ? " day ago" : " days ago"); }
+            interval = seconds / 3600;
+            if (interval > 1) { const val = Math.floor(interval); return val + (val === 1 ? " hour ago" : " hours ago"); }
+            interval = seconds / 60;
+            if (interval > 1) { const val = Math.floor(interval); return val + (val === 1 ? " minute ago" : " minutes ago"); }
+            return Math.floor(seconds) + " seconds ago";
+        };
+
+        const showNotificationModal = () => {
+            const modal = document.getElementById('notification-modal');
+            const modalContent = modal.querySelector('.modal-content');
+
+            let contentHtml = `
+                <div class="flex justify-between items-center mb-4 flex-shrink-0">
+                    <h3 class="font-semibold text-xl text-red-400"><i class="fas fa-bell mr-2"></i>Notifications</h3>
+                    <button id="close-notification-modal-btn" class="w-8 h-8 bg-gray-800 hover:bg-gray-700 transition-colors rounded-full text-slate-400 z-10">&times;</button>
+                </div>
+                <div class="overflow-y-auto space-y-3 pr-2">`;
+            
+            if (notificationsCache.length > 0) {
+                contentHtml += notificationsCache.map(n => `
+                    <div class="bg-gray-800 p-3 rounded-lg border-l-4 border-red-500">
+                        <div class="flex justify-between items-baseline">
+                            <h4 class="font-bold text-slate-100">${n.title}</h4>
+                            <span class="text-xs text-slate-400 flex-shrink-0 ml-2">${timeSince(n.timestamp)}</span>
+                        </div>
+                        <p class="text-slate-300 mt-1 text-sm">${n.message}</p>
+                    </div>
+                `).join('');
+            } else {
+                contentHtml += `<p class="text-center text-slate-400 py-8">No new notifications.</p>`;
+            }
+            
+            contentHtml += `</div>`;
+            modalContent.innerHTML = contentHtml;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            modal.querySelector('#close-notification-modal-btn').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+
+            const notificationDot = document.getElementById('notification-dot');
+            if (notificationDot) notificationDot.classList.add('hidden');
+            if (notificationsCache.length > 0) {
+                localStorage.setItem(NOTIFICATIONS_LAST_READ_KEY, notificationsCache[0].timestamp);
+            }
+        };
+
+        const showAdPopup = () => {
+            const adPopup = document.getElementById('ad-popup');
+            if (!adSettings || !adPopup) return;
+
+            let adContent = '';
+            if (adSettings.type === 'image' && adSettings.imageUrl) {
+                adContent = `<img src="${adSettings.imageUrl}" class="w-full h-auto rounded-md object-contain max-h-48">`;
+            } else if (adSettings.type === 'text' && adSettings.title) {
+                adContent = `
+                    <h4 class="font-bold text-red-400">${adSettings.title}</h4>
+                    <p class="text-sm text-slate-300 mt-1">${adSettings.message}</p>
+                `;
+            } else {
+                return;
+            }
+
+            adPopup.innerHTML = `
+                <button id="close-ad-btn" class="absolute -top-2 -right-2 w-6 h-6 bg-gray-900 hover:bg-red-600 border-2 border-red-500 transition-colors rounded-full text-slate-200 text-xs">&times;</button>
+                <div id="ad-content-wrapper" class="cursor-pointer">
+                    ${adContent}
+                </div>
+            `;
+            adPopup.classList.remove('hidden');
+
+            adPopup.querySelector('#close-ad-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                hideAdPopup();
+            });
+            adPopup.querySelector('#ad-content-wrapper').addEventListener('click', showBandoModal);
+
+            setTimeout(hideAdPopup, 7000);
+        };
+
+        const hideAdPopup = () => {
+            const adPopup = document.getElementById('ad-popup');
+            if (adPopup) adPopup.classList.add('hidden');
+        };
+
+        const startAdInterval = () => {
+            if (adInterval) clearInterval(adInterval); 
+            setTimeout(showAdPopup, 3000);
+            adInterval = setInterval(showAdPopup, 60000);
+        };
+
+        const getPremiumPlansHtml = (title = 'Upgrade to Premium') => {
+            if (!premiumSettings.isActive) return '';
+            
+            const premiumPlans = [
+                { price: 'Tsh 2000', duration: 'Siku 1' },
+                { price: 'Tsh 3000', duration: 'Wiki 1' },
+                { price: 'Tsh 5000', duration: 'Wiki 2' },
+                { price: 'Tsh 9000', duration: 'Mwezi 1' }
+            ];
+            const vodacomLogoSvg = `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDEyMDAiPjxjaXJjbGUgY3g9IjYwMCIgY3k9IjYwMCIgcj0iNjAwIiBmaWxsPSIjZTYwMDAwIi8+PHBhdGggZD0iTTc0NS44LDQzMy4yYy03My40LDAtMTMyLjgsNTkuNS0xMzIuOCwxMzIuOHM1OS41LDEzMi44LDEzMi44LDEzMi44czEzMi44LTU5LjUsMTMyLjgtMTMyLjhTODIwLjIsNDMzLjIsNzQ1LjgsNDMzLjJ6IiBmaWxsPSIjZmZmIi8+PC9zdmc+`;
+
+            const titleHtml = title ? `<h2 class="text-xl font-bold mb-3 text-center">${title}</h2>` : '';
+
+            return `
+                <div class="mb-2 mt-4">
+                    ${titleHtml}
+                    <div class="flex overflow-x-auto space-x-4 pb-2 horizontal-scroll -mx-4 px-4">
+                        ${premiumPlans.map(plan => `
+                            <div class="flex-shrink-0 w-48 group bg-gray-800 rounded-lg p-4 border-2 border-gray-700 hover:border-red-600 transition-all duration-200 flex flex-col justify-between text-center plan-card">
+                                <div>
+                                    <img src="${vodacomLogoSvg}" alt="Vodacom Logo" class="h-10 mx-auto mb-4">
+                                    <div class="font-semibold text-lg">${plan.duration}</div>
+                                    <div class="text-3xl font-bold text-red-400 group-hover:text-red-300">${plan.price.split(' ')[1]}</div>
+                                    <div class="text-sm text-slate-400 mb-3">${plan.price.split(' ')[0]}</div>
+                                    <p class="text-xs text-slate-500 mb-4">Lipa Namba:<br><span class="font-bold text-slate-300 text-base">0748472076</span></p>
+                                </div>
+                                <button class="pay-btn w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition-colors mt-auto" data-price="${plan.price}">Lipa Sasa</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        };
